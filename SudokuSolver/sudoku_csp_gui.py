@@ -1,4 +1,4 @@
-"""GUI (PyQt5) for the Sudoku Solver. All the logic (model, objective function, algorithms) comes from
+"""GUI (PyQt5) for the Sudoku Solver. All the logic (model, algorithms) comes from
 sudoku_csp_solver.py; this file only builds the window."""
 import sys
 
@@ -7,8 +7,7 @@ from PyQt5.QtGui import QRegExpValidator
 from PyQt5.QtWidgets import (QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                              QMessageBox, QPushButton, QVBoxLayout, QWidget)
 
-from sudoku_csp_solver import (ALGORITHMS, LEVELS, N, conflicting_cells, generate_sudoku, is_solved,
-                               objective)
+from sudoku_csp_solver import ALGORITHMS, LEVELS, N, conflicting_cells, generate_sudoku, is_solved
 
 
 def cell_style(r, c, given, conflict):
@@ -30,7 +29,6 @@ class SudokuApp(QWidget):
         self.puzzle = generate_sudoku("Easy")
         self.solver_note = ""
 
-        # 9x9 grid of cells that only accept the digits 1-9
         grid = QGridLayout()
         grid.setSpacing(0)
         self.cells = [[QLineEdit() for _ in range(N)] for _ in range(N)]
@@ -89,13 +87,13 @@ class SudokuApp(QWidget):
         self.load(generate_sudoku(level))
 
     def refresh(self):
-        """After every change: colour the conflicts red and recompute the objective function f(B)."""
+        """After every change: colour the conflicts red."""
         board = self.get_board()
         bad = conflicting_cells(board)
         for r in range(N):
             for c in range(N):
                 self.cells[r][c].setStyleSheet(cell_style(r, c, self.puzzle[r][c] != 0, (r, c) in bad))
-        self.status.setText(f"f(B) = {objective(board)}   {self.solver_note}")
+        self.status.setText(self.solver_note)
 
     def solve(self):
         result = ALGORITHMS[self.algorithm.currentText()](self.puzzle)
@@ -105,7 +103,7 @@ class SudokuApp(QWidget):
         for r in range(N):
             for c in range(N):
                 self.cells[r][c].setText(str(result.solution[r][c]))
-        self.solver_note = (f"| {result.algorithm}: {result.nodes} states expanded, "
+        self.solver_note = (f"{result.algorithm}: {result.nodes} states expanded, "
                             f"{result.dead_ends} dead ends, {result.seconds * 1000:.1f} ms")
         self.refresh()
 
