@@ -148,7 +148,7 @@ def solve_backtracking(puzzle, rng=None):
                   stats["nodes"], stats["dead_ends"], stats["depth"], time.perf_counter() - start)
 
 
-# --- Algorithm 2: BFS with Backtracking (dead-end boards are dropped) ---
+# --- Algorithm 2: BFS with Backtracking ---
 def solve_bfs(puzzle, max_states=500_000):
     """Breadth-first search with a FIFO queue of partial boards.
 
