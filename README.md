@@ -2,7 +2,7 @@
 
 | | |
 |:---:|:---|
-| <a href="https://commons.wikimedia.org/wiki/File:University_of_Prishtina_logo.svg"><img src="assets/university_of_prishtina_logo.svg" alt="Logoja e Universitetit të Prishtinës" width="110"></a> | **Universiteti i Prishtinës**<br>Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike<br>Inxhinieri Kompjuterike dhe Softuerike — Programi Master<br>**Profesori:** Dr. Sc. Avni Rexhepi<br>**Asistenti:** Adrian Ymeri<br>**Lënda:** INtelegjenca Artificile(AI) |
+| <a href="https://commons.wikimedia.org/wiki/File:University_of_Prishtina_logo.svg"><img src="assets/university_of_prishtina_logo.svg" alt="Logoja e Universitetit të Prishtinës" width="110"></a> | **Universiteti i Prishtinës**<br>Fakulteti i Inxhinierisë Elektrike dhe Kompjuterike<br>Inxhinieri Kompjuterike dhe Softuerike — Programi Master<br>**Profesori:** Dr. Sc. Avni Rexhepi<br>**Asistenti:** Adrian Ymeri<br>**Lënda:** Inteligjenca Artificiale (AI) |
 
 
 Solutions for three search problems: **Social Golfers** (DFS with Backtracking), **Sudoku Solver** (BFS with Backtracking)
