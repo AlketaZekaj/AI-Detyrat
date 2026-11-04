@@ -1,4 +1,4 @@
-"""Sudoku Solver: problem model, BFS and Backtracking."""
+"""Sudoku Solver: problem model, objective function, landscape, BFS and Backtracking."""
 import random
 import time
 from collections import deque
@@ -43,9 +43,42 @@ def conflicting_cells(board):
     return bad
 
 
+def objective(board):
+    """Objective function f(B): number of values missing from the rows, columns and boxes. f = 0 only for a solution."""
+    return sum(N - len({board[r][c] for r, c in unit} - {0}) for unit in UNITS)
+
+
 def is_solved(board):
-    """True when the board is full and every row, column and box holds all 9 values."""
-    return all(sorted(board[r][c] for r, c in unit) == list(range(1, N + 1)) for unit in UNITS)
+    """True when the board is full and f = 0 (every row, column and box holds all 9 values)."""
+    return objective(board) == 0 and all(v for row in board for v in row)
+
+
+def landscape(board):
+    """Δf = f(B') - f(B) for every neighbour B' (one empty cell set to a value v). Returns {(r, c): {v: Δf}}."""
+    f0 = objective(board)
+    deltas = {}
+    for r in range(N):
+        for c in range(N):
+            if board[r][c] == 0:
+                deltas[(r, c)] = {}
+                for v in range(1, N + 1):
+                    board[r][c] = v
+                    deltas[(r, c)][v] = objective(board) - f0
+                board[r][c] = 0
+    return deltas
+
+
+def print_landscape(board):
+    deltas = landscape(board)
+    # a move is legal exactly when Δf = -3, so this counts the legal values of each empty cell
+    valid = {cell: sum(1 for d in moves.values() if d == -3) for cell, moves in deltas.items()}
+    print("Landscape: legal moves (Δf = -3) for each empty cell (. = given)")
+    for r in range(N):
+        print("  " + " ".join(str(valid[(r, c)]) if (r, c) in valid else "." for c in range(N)))
+    all_deltas = [d for moves in deltas.values() for d in moves.values()]
+    print("Δf over all neighbours:", ", ".join(f"Δf={d}: {all_deltas.count(d)}" for d in (-3, -2, -1, 0)))
+    print(f"Cells with only 1 legal value: {list(valid.values()).count(1)}")
+    print(f"Cells with no legal value    : {list(valid.values()).count(0)}\n")
 
 
 @dataclass
@@ -191,29 +224,32 @@ def ask(question, options):
     for i, option in enumerate(options, 1):
         print(f"{i}. {option}")
     while True:
-        choice = input(f"Shkruani numrin (1-{len(options)}): ").strip()
+        choice = input(f"Enter a number (1-{len(options)}): ").strip()
         if choice.isdigit() and 1 <= int(choice) <= len(options):
             print()
             return options[int(choice) - 1]
-        print("Zgjedhje e pavlefshme.")
+        print("Invalid choice.")
 
 
 def print_result(result):
     print(f"{result.algorithm}: {result.status}")
     if result.solution:
         print_board(result.solution)
-    print(f"Gjendje të zgjeruara: {result.nodes} | Degë të shuara: {result.dead_ends} | "
-          f"Peak (frontier / thellësi): {result.peak} | Koha: {result.seconds * 1000:.1f} ms\n")
+        print(f"f(solution) = {objective(result.solution)}")
+    print(f"States expanded: {result.nodes} | Dead ends: {result.dead_ends} | "
+          f"Peak (frontier / depth): {result.peak} | Time: {result.seconds * 1000:.1f} ms\n")
 
 
 def main():
-    level = ask("Zgjidhni nivelin e vështirësisë:", list(LEVELS))
+    level = ask("Choose the difficulty level:", list(LEVELS))
     puzzle = generate_sudoku(level)
-    print(f"Tabela fillestare ({level}, {LEVELS[level]} qeliza të zbrazëta):")
+    print(f"Starting board ({level}, {LEVELS[level]} empty cells):")
     print_board(puzzle)
+    print(f"Objective function: f(B) = {objective(puzzle)}  (3 * {LEVELS[level]} empty cells)\n")
+    print_landscape(puzzle)
 
-    choice = ask("Zgjidhni algoritmin:", ["BFS", "Backtracking", "Të dyja (krahasim)"])
-    chosen = ALGORITHMS if choice.startswith("Të dyja") else {choice: ALGORITHMS[choice]}
+    choice = ask("Choose the algorithm:", ["BFS", "Backtracking", "Both (comparison)"])
+    chosen = ALGORITHMS if choice.startswith("Both") else {choice: ALGORITHMS[choice]}
     for solve in chosen.values():
         print_result(solve(puzzle))
 
