@@ -1,13 +1,16 @@
 # AI-Detyrat
 
-Solutions for two search problems: **Sudoku Solver** (BFS with Backtracking) and **Latin Square** (IDDFS and Backtracking).
-Both are written in Python 3 and model the problem as a Constraint Satisfaction Problem (CSP).
+Solutions for three search problems: **Social Golfers** (DFS with Backtracking), **Sudoku Solver** (BFS with Backtracking)
+and **Latin Square** (IDDFS and Backtracking). All are written in Python 3 and model the problem as a Constraint Satisfaction Problem (CSP).
 
 ## How to run
 
 Requirements: Python 3.8+. The Sudoku GUI also needs PyQt5 (`pip install PyQt5`).
 
 ```bash
+# Social Golfers: enter g, p and w (w = 0 searches for the maximum number of weeks)
+python3 SocialGolfers/social_golfers.py
+
 # Sudoku: console (choose level and algorithm)
 python3 SudokuSolver/sudoku_csp_solver.py
 
@@ -19,6 +22,32 @@ python3 LatinSquare/latinsquare.py
 ```
 
 ---
+
+## 1. Social Golfers Problem
+
+`n = g × p` golfers play once a week in `g` groups of `p`. The program schedules `w` weeks so that no two golfers
+share a group more than once, or (with `w = 0`) adds one week at a time to find how many weeks are possible.
+
+| Requirement | Solution |
+|---|---|
+| **Variables** | The `w × g` groups `schedule[week][group]` |
+| **Domain** | Every set of `p` golfers out of `{0..n−1}` |
+| **Constraints** | Each week is a partition of all `n` golfers (each plays exactly once); any pair of golfers meets at most once |
+| **State / goal** | A partial schedule / `w` full weeks with no repeated pair |
+| **Objective function** | `f(S) = Σ over pairs of max(0, meetings − 1)`. Minimise `f`; `f = 0` only for a valid schedule |
+| **Landscape** | Neighbour = swap two golfers from different groups of the same week (`w · C(g,2) · p²` neighbours). The program prints the distribution of `Δf` around a random schedule |
+| **Algorithm** | **DFS with Backtracking**: fills the groups week by week, a group always starts with the lowest free golfer, and only golfers that have not met are added. A forward check undoes a group early if some free golfer can no longer complete its group. Week 1 is fixed to `0..p−1, p..2p−1, …` (symmetry). If a try hits the node limit, the search restarts with a random value order |
+
+Landscape for 32 golfers (8 groups of 4) and 5 weeks, around a random schedule with `f = 45` (2240 neighbours):
+
+| Δf | −5 | −4 | −3 | −2 | −1 | 0 | +1 | +2 | +3 | +4 | +5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| neighbours | 13 | 61 | 156 | 331 | 416 | 476 | 363 | 277 | 113 | 33 | 1 |
+
+Many neighbours have `Δf = 0` (plateaus) and many have `Δf > 0`, so the landscape is rugged with local minima.
+
+**How many weeks?** For 32 golfers in groups of 4 the known maximum is **10 weeks**. Plain DFS with Backtracking
+finds valid schedules for **7 weeks** within the 5 s limit; 8 or more weeks need a much larger search.
 
 ## 2. Sudoku Solver
 

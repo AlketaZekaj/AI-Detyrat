@@ -3,6 +3,9 @@ import random
 import time
 from collections import deque
 from dataclasses import dataclass
+
+# --- Problem model (CSP): variables = 81 cells, domain = {1..9},
+# constraints = no repeat in a row, column or 3x3 box (the UNITS) ---
 N = 9
 LEVELS = {"Easy": 36, "Medium": 46, "Hard": 54}
 
@@ -43,6 +46,7 @@ def conflicting_cells(board):
     return bad
 
 
+# --- Objective function: missing values per unit, 0 = solved ---
 def objective(board):
     """Objective function f(B): number of values missing from the rows, columns and boxes. f = 0 only for a solution."""
     return sum(N - len({board[r][c] for r, c in unit} - {0}) for unit in UNITS)
@@ -53,6 +57,7 @@ def is_solved(board):
     return objective(board) == 0 and all(v for row in board for v in row)
 
 
+# --- Landscape: Δf for every one-move neighbour ---
 def landscape(board):
     """Δf = f(B') - f(B) for every neighbour B' (one empty cell set to a value v). Returns {(r, c): {v: Δf}}."""
     f0 = objective(board)
@@ -81,6 +86,7 @@ def print_landscape(board):
     print(f"Cells with no legal value    : {list(valid.values()).count(0)}\n")
 
 
+# --- Search algorithms (MRV heuristic, Backtracking, BFS) ---
 @dataclass
 class Result:
     algorithm: str
@@ -109,6 +115,7 @@ def most_constrained_cell(board):
     return best
 
 
+# --- Algorithm 1: Backtracking ---
 def solve_backtracking(puzzle, rng=None):
     """Recursive depth-first search: place a value and go deeper; if stuck, undo it and try the next one.
 
@@ -141,6 +148,7 @@ def solve_backtracking(puzzle, rng=None):
                   stats["nodes"], stats["dead_ends"], stats["depth"], time.perf_counter() - start)
 
 
+# --- Algorithm 2: BFS with Backtracking (dead-end boards are dropped) ---
 def solve_bfs(puzzle, max_states=500_000):
     """Breadth-first search with a FIFO queue of partial boards.
 
@@ -179,9 +187,7 @@ def solve_bfs(puzzle, max_states=500_000):
 ALGORITHMS = {"BFS": solve_bfs, "Backtracking": solve_backtracking}
 
 
-# --------------------------------------------------------------------------- #
-# THE THREE LEVELS (Easy / Medium / Hard): puzzle generation
-# --------------------------------------------------------------------------- #
+# --- Levels (Easy / Medium / Hard): puzzle generation ---
 def count_solutions(board, limit=2):
     """Number of solutions, counting stops at `limit`. Used to make sure a puzzle has exactly one solution."""
     cell = most_constrained_cell(board)

@@ -3,6 +3,7 @@ import time
 from collections import Counter
 from itertools import permutations, product
 
+# --- Problem model ---
 # Model: the variables are the n*n cells grid[r][c] (0 = empty), the domain of each cell is {1..n},
 # and the constraint is that no value repeats in a row or a column.
 
@@ -20,6 +21,7 @@ def candidates(grid, row, col):
     return [v for v in range(1, n + 1) if v not in used]
 
 
+# --- Objective function: missing values per row/column, 0 = solved ---
 def objective(grid):
     """Objective function f: values missing from all rows and columns. Empty grid: 2n^2, Latin square: 0."""
     n = len(grid)
@@ -27,6 +29,7 @@ def objective(grid):
     return sum(n - len(set(line) - {0}) for line in lines)
 
 
+# --- Landscape: how many states have each value of f ---
 def landscape(n):
     """f for every state where each row is a permutation of 1..n ((n!)^n states). Returns {f: count}."""
     rows = list(permutations(range(1, n + 1)))
@@ -43,6 +46,7 @@ def print_landscape(n):
         print(f"  f = {f}: {counts[f]} states" + ("  <- solutions" if f == 0 else ""))
 
 
+# --- Algorithm 1: Backtracking ---
 def backtracking(grid, index=0):
     """Fill the cells in order; if no value fits a cell, undo it and go back to the previous cell."""
     n = len(grid)
@@ -57,6 +61,7 @@ def backtracking(grid, index=0):
     return False
 
 
+# --- Algorithm 2: IDDFS (depth-limited DFS with growing limit) ---
 def most_constrained_cell(grid):
     """Empty cell with the fewest legal values as (row, col, values); None if the grid is full."""
     n = len(grid)
