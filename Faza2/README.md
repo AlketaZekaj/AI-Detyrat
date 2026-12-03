@@ -73,17 +73,46 @@ It expands the fewest nodes at every N in the table.
 list of pairs who must sit at the same table, seat everyone so that at every table the difference between men and
 women is at most 3. The problem is encoded in CNF and solved with a SAT solver (Glucose, from PySAT).
 
-| Requirement | Solution |
-|---|---|
-| **Variables** | `x(g, t)` = true when guest `g` sits at table `t` (100 × 10 = 1000 Boolean variables) |
-| **Each guest at one table** | `x(g,1) ∨ … ∨ x(g,10)` and `¬x(g,t) ∨ ¬x(g,t')` for every `t < t'` |
-| **10 guests per table** | `Σ_g x(g, t) = 10` (sequential counter encoding) |
-| **Gender** | `\|men − women\| ≤ 3` with 10 chairs means 4, 5 or 6 men: `4 ≤ Σ_{g man} x(g, t) ≤ 6` |
-| **Must sit apart** `(a, b)` | `¬x(a,t) ∨ ¬x(b,t)` for every table `t` |
-| **Must sit together** `(a, b)` | `¬x(a,t) ∨ x(b,t)` and `¬x(b,t) ∨ x(a,t)` for every table `t` |
-| **Symmetry** | Tables are interchangeable, so guest M1 is fixed at table 1 |
+### SAT formula
 
-The counter encodings add helper variables, so the full CNF has about 23,000 variables and 52,000 clauses.
+**Notation:** `G = {1..100}` guests, `T = {1..10}` tables, `M` = men, `W` = women, `A` = pairs that cannot sit
+together, `B` = pairs that must sit together.
+
+**Variables:** `x(g,t)` is true when guest `g` sits at table `t` (100 × 10 = 1000 Boolean variables).
+
+The formula is the conjunction `F = F1 ∧ F2 ∧ F3 ∧ F4 ∧ F5 ∧ F6`, where every part is a set of clauses (CNF):
+
+```
+F1  each guest sits at some table:      ⋀_{g∈G}  ( x(g,1) ∨ x(g,2) ∨ … ∨ x(g,10) )
+
+F2  each guest sits at one table only:  ⋀_{g∈G} ⋀_{t<t'}  ( ¬x(g,t) ∨ ¬x(g,t') )
+
+F3  at most 10 guests per table:        ⋀_{t∈T} ⋀_{S⊆G, |S|=11}  ( ⋁_{g∈S} ¬x(g,t) )
+
+F4  gender, at most 6 men and           ⋀_{t∈T} ⋀_{S⊆M, |S|=7}  ( ⋁_{g∈S} ¬x(g,t) )
+    at most 6 women per table:        ∧ ⋀_{t∈T} ⋀_{S⊆W, |S|=7}  ( ⋁_{g∈S} ¬x(g,t) )
+
+F5  (a,b) cannot sit together:          ⋀_{(a,b)∈A} ⋀_{t∈T}  ( ¬x(a,t) ∨ ¬x(b,t) )
+
+F6  (a,b) must sit together:            ⋀_{(a,b)∈B} ⋀_{t∈T}  ( ¬x(a,t) ∨ x(b,t) ) ∧ ( x(a,t) ∨ ¬x(b,t) )
+```
+
+**Why these clauses express the conditions:**
+
+- **F3** says "at most 10": in every group of 11 guests, at least one is not at table `t`. F1 and F2 seat every guest
+  at exactly one table, and 100 guests fit in 10 tables of at most 10 only if every table has **exactly 10**.
+- **F4**: a table has 10 guests, so at most 6 men and at most 6 women means 4, 5 or 6 men. The difference between
+  men and women is then 0 or 2, so it is never more than 3.
+- **F5** forbids `a` and `b` at the same table; **F6** says `a` is at table `t` exactly when `b` is.
+
+A seating that meets all conditions exists exactly when `F` is satisfiable, and a satisfying assignment gives the
+seating: guest `g` sits at the table `t` with `x(g,t) = true`.
+
+**In the program:** F1, F2, F5 and F6 are added clause by clause. F3 and F4 written with subsets would need
+`C(100,11)` clauses, so the program writes the same "at most k" rules with a sequential counter encoding (PySAT
+`CardEnc`), which adds helper variables but has the same solutions on `x`. The clause `x(1,1)` (guest M1 at
+table 1) is added because the tables are interchangeable. The full CNF has about 23,000 variables and
+52,000 clauses.
 
 **Input.** The program builds a random instance (genders 50/50, the given number of "apart" and "together" pairs).
 The lists are drawn from a hidden valid seating, so the instance is always satisfiable. If the solver answers
