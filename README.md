@@ -10,4 +10,4 @@ Assignments for the Artificial Intelligence course, written in Python 3.
 | Phase | Problems |
 |---|---|
 | [Faza 1](Faza1/README.md) | Social Golfers (DFS + Backtracking), Sudoku (BFS + Backtracking), Latin Square (IDDFS + Backtracking), search trees |
-| [Faza 2](Faza2/README.md) | Blocked N-Queens (A* with heuristics) |
+| [Faza 2](Faza2/README.md) | Blocked N-Queens (A* with heuristics), party seating (SAT) |

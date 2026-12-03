@@ -2,11 +2,14 @@
 
 ## How to run
 
-Requirements: Python 3.8+.
+Requirements: Python 3.8+. The seating problem also needs PySAT (`pip install python-sat`).
 
 ```bash
 # Blocked N-Queens: enter N, the number of blocked cells and a random seed (Enter keeps the default)
 python3 Faza2/BlockedNQueens/blocked_nqueens.py
+
+# Party seating (SAT): enter the number of "apart" and "together" pairs and a random seed
+python3 Faza2/PartySeating/seating_sat.py
 ```
 
 ---
@@ -63,3 +66,31 @@ h4(s) = ∞        if some remaining row has no safe cell
 h4 is admissible: from a state where a remaining row has no safe cell no solution can be reached, so the true cost
 is `∞`; from any other state the true cost is at least `N − k`, because each remaining queen costs 1.
 It expands the fewest nodes at every N in the table.
+
+## 2. SAT Problem: Party Seating
+
+100 guests must sit at 10 tables with 10 chairs each. Given a list of pairs who cannot sit at the same table and a
+list of pairs who must sit at the same table, seat everyone so that at every table the difference between men and
+women is at most 3. The problem is encoded in CNF and solved with a SAT solver (Glucose, from PySAT).
+
+| Requirement | Solution |
+|---|---|
+| **Variables** | `x(g, t)` = true when guest `g` sits at table `t` (100 × 10 = 1000 Boolean variables) |
+| **Each guest at one table** | `x(g,1) ∨ … ∨ x(g,10)` and `¬x(g,t) ∨ ¬x(g,t')` for every `t < t'` |
+| **10 guests per table** | `Σ_g x(g, t) = 10` (sequential counter encoding) |
+| **Gender** | `\|men − women\| ≤ 3` with 10 chairs means 4, 5 or 6 men: `4 ≤ Σ_{g man} x(g, t) ≤ 6` |
+| **Must sit apart** `(a, b)` | `¬x(a,t) ∨ ¬x(b,t)` for every table `t` |
+| **Must sit together** `(a, b)` | `¬x(a,t) ∨ x(b,t)` and `¬x(b,t) ∨ x(a,t)` for every table `t` |
+| **Symmetry** | Tables are interchangeable, so guest M1 is fixed at table 1 |
+
+The counter encodings add helper variables, so the full CNF has about 23,000 variables and 52,000 clauses.
+
+**Input.** The program builds a random instance (genders 50/50, the given number of "apart" and "together" pairs).
+The lists are drawn from a hidden valid seating, so the instance is always satisfiable. If the solver answers
+UNSAT, the program prints that no seating meets the conditions.
+
+**Output.** The guests at each table with the number of men and women, followed by a check of every condition
+on the solution.
+
+Results (default instance: 200 "apart" pairs, 30 "together" pairs): solved in 0.07 s; every table has 4 to 6 men
+and all conditions hold. With 400 "apart" and 60 "together" pairs it is also solved in under a second.
