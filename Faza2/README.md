@@ -10,6 +10,9 @@ python3 Faza2/BlockedNQueens/blocked_nqueens.py
 
 # Party seating (SAT): enter the number of "apart" and "together" pairs and a random seed
 python3 Faza2/PartySeating/seating_sat.py
+
+# Killer Sudoku (CSP): enter a random seed and the maximum cage size
+python3 Faza2/KillerSudoku/killer_sudoku.py
 ```
 
 ---
@@ -123,3 +126,38 @@ on the solution.
 
 Results (default instance: 200 "apart" pairs, 30 "together" pairs): solved in 0.07 s; every table has 4 to 6 men
 and all conditions hold. With 400 "apart" and 60 "together" pairs it is also solved in under a second.
+
+## 3. Constraint Programming: Killer Sudoku
+
+[Killer Sudoku](https://sudoku.com/killer) is a 9×9 Sudoku with no given digits. Instead, the grid is divided into
+cages (groups of neighbouring cells), and each cage shows the sum of its digits. The problem is solved as a CSP.
+
+| Requirement | Solution |
+|---|---|
+| **Variables** | The 81 cells `(r, c)` |
+| **Domain** | `{1..9}` |
+| **Constraints** | All-different in the 9 rows, 9 columns and 9 boxes; in every cage the digits are all different and add up to the cage sum |
+| **Algorithm** | **Backtracking** with: **MRV** (the cell with the fewest values left goes first), **forward checking** (a value is removed from the row, column, box and cage of the cell), **cage-sum propagation** (see below) |
+
+**Cage-sum propagation.** For a cage with remaining sum `R` and `k` empty cells, the `k` smallest unused digits
+must add up to at most `R` and the `k` largest to at least `R`. A value `v` stays in an empty cell only if the
+other `k − 1` empty cells can still make `R − v`. Example: a cage of 2 cells with sum 3 can only hold 1 and 2.
+This runs once at the start and after every assignment.
+
+**Input.** The program builds a puzzle: a random solved grid is divided into random cages of up to 4 cells, and
+each cage sum is computed. While the puzzle has a second solution, a cell where the two solutions differ is split
+off into its own cage. The result has exactly one solution, like the puzzles on sudoku.com.
+
+**Output.** The cage map with the sums, the solution, a check of every constraint and whether the solution is unique.
+
+Results (maximum cage size 4):
+
+| Seed | Cages | Nodes | Time |
+|---|---|---|---|
+| 1 | 33 | 233 | 0.01 s |
+| 2 | 34 | 329 | 0.01 s |
+| 3 | 31 | 651 | 0.02 s |
+| 4 | 32 | 8,499 | 0.22 s |
+| 5 | 32 | 735 | 0.02 s |
+
+Building the puzzle (with the uniqueness check) takes a few seconds; solving it takes well under a second.
