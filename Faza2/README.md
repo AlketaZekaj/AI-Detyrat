@@ -13,6 +13,9 @@ python3 Faza2/PartySeating/seating_sat.py
 
 # Killer Sudoku (CSP): enter a random seed and the maximum cage size
 python3 Faza2/KillerSudoku/killer_sudoku.py
+
+# Torso Decompositions (local search): choose the graph, number of roots and iterations
+python3 Faza2/TorsoDecompositions/torso.py
 ```
 
 ---
@@ -161,3 +164,50 @@ Results (maximum cage size 4):
 | 5 | 32 | 735 | 0.02 s |
 
 Building the puzzle (with the uniqueness check) takes a few seconds; solving it takes well under a second.
+
+## 4. Metaheuristics: Local Search, Torso Decompositions
+
+Problem: [ESA SpOC-3: Torso Decompositions](https://optimise.esa.int/challenge/spoc-3-torso-decompositions/About)
+(definition and graphs from the [esa/SpOC3](https://github.com/esa/SpOC3) repository, GPL-3.0; `easy.gr` and
+`medium.gr` are copied into `TorsoDecompositions/data/`).
+
+Given a connected graph with `n` vertices, a solution is a vector `x = [p1, …, pn, t]`: a permutation of the
+vertices and a threshold `t`. The permutation orients every edge from the earlier to the later vertex. Going from
+left to right, the later neighbours of every vertex are joined into a clique (fill edges). The **torso** is the last
+`n − t` vertices; its **width** is the largest out-degree of a torso vertex (fill edges included).
+
+| Requirement | Solution |
+|---|---|
+| **Objectives** | Maximise the torso size `n − t` (minimise `t`) and minimise the width: a bi-objective problem |
+| **Result** | Up to 20 decision vectors approximating the Pareto front, scored by **hypervolume** with reference point `(t = n, width = 501)` |
+| **Evaluation** | One pass over the permutation gives the out-degree of every vertex; the width for threshold `t` is the largest out-degree from position `t` to the end. So one permutation gives a point `(t, width(t))` for every `t` |
+| **Cost for the local search** | `Σ_t width(t)`. For one permutation the hypervolume is `n · 501 − Σ_t width(t)`, so minimising the sum maximises the hypervolume |
+| **Initial solutions** | Min-degree elimination order, and **reverse BFS** from random roots (the farthest vertices first, the root last), so every torso is a ball around the root |
+| **Neighbour** | Move one vertex to a position at most 20 places away |
+| **Algorithms** | **Hill Climbing** (accepts a neighbour if the cost does not get worse) and **Simulated Annealing** (also accepts a worse neighbour with probability `e^(−Δ/T)`, `T0 = 30`, `T ← 0.997 · T`), both from the best initial solution |
+| **Pareto archive** | For every width the smallest `t` found, with its permutation, from every accepted solution. At the end the non-dominated points are kept (at most 20, spread along the front) |
+
+**Why reverse BFS.** The min-degree order leaves a dense part at the end of the permutation, so a torso of
+`k + 1` vertices already has width `k`. With reverse BFS the torso is a region around the root, and the dense part
+is eliminated before it. On `easy` this gives a torso of 266 vertices with width 1, where min-degree gives 2.
+
+### Results
+
+Default settings (30 roots, 1500 iterations per algorithm). HV of the 20 submitted solutions:
+
+| Step | easy HV | medium HV |
+|---|---|---|
+| Min-degree order | 652,926 | 340,944 |
+| + 30 reverse BFS orders | 667,328 | 401,814 |
+| + Hill Climbing | 667,344 | 401,844 |
+| + Simulated Annealing | 667,344 | 401,889 |
+
+Pareto front for `easy` (1357 vertices):
+
+| width | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| torso size | 1 | 266 | 282 | 306 | 338 | 374 | 420 | 475 | 540 | 609 | 712 | 821 | 885 | 948 | 1008 | 1214 | 1357 |
+
+The initial solutions give the largest gain; Hill Climbing and Simulated Annealing improve the sum of widths a
+little (on `medium` from 326,917 to 325,769) and with it the hypervolume. A run takes about 6 s on `easy` and about
+1 minute on `medium`. The `hard` graph (253,894 edges) is too large for this pure Python evaluation.
