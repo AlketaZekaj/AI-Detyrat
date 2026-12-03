@@ -36,9 +36,9 @@ def encode(men, apart, together):
     x = lambda g, t: pool.id((g, t))
     cnf = CNF()
 
-    for g in range(GUESTS):  # each guest at exactly one table
+    for g in range(GUESTS): 
         cnf.extend(CardEnc.equals([x(g, t) for t in range(TABLES)], 1, vpool=pool, encoding=EncType.pairwise))
-    for t in range(TABLES):  # each table has exactly 10 guests
+    for t in range(TABLES): 
         cnf.extend(CardEnc.equals([x(g, t) for g in range(GUESTS)], SEATS, vpool=pool, encoding=EncType.seqcounter))
     low, high = (SEATS - MAX_DIFF + 1) // 2, (SEATS + MAX_DIFF) // 2  # |men - women| <= 3  ->  4..6 men
     for t in range(TABLES):
@@ -52,7 +52,7 @@ def encode(men, apart, together):
         for t in range(TABLES):
             cnf.append([-x(a, t), x(b, t)])
             cnf.append([-x(b, t), x(a, t)])
-    cnf.append([x(0, 0)])  # symmetry: guest M1 at table 1
+    cnf.append([x(0, 0)])  
     return cnf, x
 
 
