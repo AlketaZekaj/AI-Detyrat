@@ -100,7 +100,7 @@ def solve(cages, count_limit=1):
             new[cell] = {v}
             grid[cell] = v
             ok = True
-            for p in PEERS[cell] | cage_peers[cell]:  # forward checking
+            for p in PEERS[cell] | cage_peers[cell]: 
                 if p not in grid:
                     new[p].discard(v)
                     if not new[p]:
