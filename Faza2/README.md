@@ -169,7 +169,8 @@ Building the puzzle (with the uniqueness check) takes a few seconds; solving it 
 
 Problem: [ESA SpOC-3: Torso Decompositions](https://optimise.esa.int/challenge/spoc-3-torso-decompositions/About)
 (definition and graphs from the [esa/SpOC3](https://github.com/esa/SpOC3) repository, GPL-3.0; `easy.gr` and
-`medium.gr` are copied into `TorsoDecompositions/data/`).
+`medium.gr` are copied into `TorsoDecompositions/data/`). The scoring follows the official evaluation code of the
+challenge (`graph_torso_udp` and `combine_scores`, downloadable from the Optimise platform).
 
 Given a connected graph with `n` vertices, a solution is a vector `x = [p1, …, pn, t]`: a permutation of the
 vertices and a threshold `t`. The permutation orients every edge from the earlier to the later vertex. Going from
@@ -179,13 +180,14 @@ left to right, the later neighbours of every vertex are joined into a clique (fi
 | Requirement | Solution |
 |---|---|
 | **Objectives** | Maximise the torso size `n − t` (minimise `t`) and minimise the width: a bi-objective problem |
-| **Result** | Up to 20 decision vectors approximating the Pareto front, scored by **hypervolume** with reference point `(t = n, width = 501)` |
+| **Fitness** | Official: `fitness(x) = [width, t]`, both minimised. If any vertex has more than 500 neighbours when it is eliminated (also before the torso), the width is 501 |
+| **Score** | Up to 20 decision vectors. Leaderboard score = **−hypervolume** of their `[width, t]` points with reference point `(n, n)`; lower (more negative) is better |
 | **Evaluation** | One pass over the permutation gives the out-degree of every vertex; the width for threshold `t` is the largest out-degree from position `t` to the end. So one permutation gives a point `(t, width(t))` for every `t` |
-| **Cost for the local search** | `Σ_t width(t)`. For one permutation the hypervolume is `n · 501 − Σ_t width(t)`, so minimising the sum maximises the hypervolume |
+| **Cost for the local search** | `Σ_t width(t)`. For one permutation the hypervolume is `n² − Σ_t width(t)`, so minimising the sum maximises the hypervolume |
 | **Initial solutions** | Min-degree elimination order, and **reverse BFS** from random roots (the farthest vertices first, the root last), so every torso is a ball around the root |
 | **Neighbour** | Move one vertex to a position at most 20 places away |
 | **Algorithms** | **Hill Climbing** (accepts a neighbour if the cost does not get worse) and **Simulated Annealing** (also accepts a worse neighbour with probability `e^(−Δ/T)`, `T0 = 30`, `T ← 0.997 · T`), both from the best initial solution |
-| **Pareto archive** | For every width the smallest `t` found, with its permutation, from every accepted solution. At the end the non-dominated points are kept (at most 20, spread along the front) |
+| **Pareto archive** | For every width the smallest `t` found, with its permutation, from every accepted solution. At the end the non-dominated points are kept; while there are more than 20, the point whose removal loses the least hypervolume is dropped |
 
 **Why reverse BFS.** The min-degree order leaves a dense part at the end of the permutation, so a torso of
 `k + 1` vertices already has width `k`. With reverse BFS the torso is a region around the root, and the dense part
@@ -193,14 +195,18 @@ is eliminated before it. On `easy` this gives a torso of 266 vertices with width
 
 ### Results
 
-Default settings (30 roots, 1500 iterations per algorithm). HV of the 20 submitted solutions:
+Default settings (30 roots, 1500 iterations per algorithm). Leaderboard score (−HV) of the submitted solutions:
 
-| Step | easy HV | medium HV |
+| Step | easy (n = 1357) | medium (n = 1399) |
 |---|---|---|
-| Min-degree order | 652,926 | 340,944 |
-| + 30 reverse BFS orders | 667,328 | 401,814 |
-| + Hill Climbing | 667,344 | 401,844 |
-| + Simulated Annealing | 667,344 | 401,889 |
+| Min-degree order | −1,814,518 | −1,597,238 |
+| + 30 reverse BFS orders | −1,828,920 | −1,660,378 |
+| + Hill Climbing | −1,828,936 | −1,660,384 |
+| + Simulated Annealing | −1,828,936 | −1,660,661 |
+
+**Check against the official code.** Every submitted vector was evaluated with a port of the official fitness
+function and the score with `pygmo.hypervolume`, exactly as in `combine_scores`. The widths and the scores are
+identical to the ones printed by the program.
 
 Pareto front for `easy` (1357 vertices):
 

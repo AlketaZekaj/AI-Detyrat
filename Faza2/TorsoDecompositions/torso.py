@@ -6,7 +6,7 @@ import time
 from collections import deque
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-REF_WIDTH = 501  # reference point of the challenge: width 501
+MAX_TW = 500  # official rule: a degree above 500 anywhere scores width 501
 
 
 # --- Problem model: solution = permutation of the vertices + threshold t ---
@@ -39,6 +39,8 @@ def out_degrees(perm, adj):
 def widths(perm, adj):
     """widths[t] = width of the torso made of the last n - t vertices."""
     deg = out_degrees(perm, adj)
+    if max(deg) > MAX_TW:
+        return [MAX_TW + 1] * len(deg)
     result, best = [0] * len(deg), 0
     for t in range(len(deg) - 1, -1, -1):
         best = max(best, deg[t])
@@ -46,13 +48,13 @@ def widths(perm, adj):
     return result
 
 
-# --- Objective: hypervolume of (t, width) points; for one permutation it is n * 501 - sum of widths ---
+# --- Objective: official score = -hypervolume of (width, t) points, reference point (n, n) ---
 def hypervolume(points, n):
-    """2D hypervolume for minimising (t, width), reference point (n, 501)."""
+    """2D hypervolume for minimising (t, width); for one permutation it is n * n - sum of widths."""
     area, last_t = 0, n
     for t, w in sorted(points, key=lambda p: (p[1], -p[0])):
-        if t < last_t:
-            area += (last_t - t) * (REF_WIDTH - min(w, REF_WIDTH))
+        if t < last_t and w < n:
+            area += (last_t - t) * (n - w)
             last_t = t
     return area
 
@@ -109,20 +111,22 @@ def update_archive(archive, perm, w):
             archive[width] = (t, perm[:])
 
 
-def pareto_front(archive, limit=20):
+def pareto_front(archive, n, limit=20):
     front, best_t = [], None
     for width in sorted(archive):
         t, perm = archive[width]
         if best_t is None or t < best_t:
             front.append((t, width, perm))
             best_t = t
-    if len(front) > limit:  # keep 20 points spread along the front
-        front = [front[round(i * (len(front) - 1) / (limit - 1))] for i in range(limit)]
+    while len(front) > limit:  # drop the point whose removal loses the least hypervolume
+        hv = lambda f: hypervolume([(t, w) for t, w, _ in f], n)
+        front.pop(max(range(len(front)), key=lambda i: hv(front[:i] + front[i + 1:])))
     return front
 
 
-def front_hv(archive, n, limit=20):
-    return hypervolume([(t, w) for t, w, _ in pareto_front(archive, limit)], n)
+def score(archive, n):
+    """Leaderboard score of the 20 submitted solutions: -hypervolume (lower is better)."""
+    return -hypervolume([(t, w) for t, w, _ in pareto_front(archive, n)], n)
 
 
 def main():
@@ -134,28 +138,28 @@ def main():
     iterations = int(read("Iterations per algorithm", 1500))
     adj = read_graph(graph)
     n, rng = len(adj), random.Random(1)
-    print(f"\n{graph}: {n} vertices, {sum(map(len, adj)) // 2} edges, HV reference point (t = {n}, width = 501)\n")
+    print(f"\n{graph}: {n} vertices, {sum(map(len, adj)) // 2} edges, HV reference point (width = {n}, t = {n})\n")
 
     start = time.time()
     archive = {}
     md = min_degree_order(adj)
     update_archive(archive, md, widths(md, adj))
-    print(f"{'Min-degree order:':27} sum of widths {sum(widths(md, adj)):7}, HV {front_hv(archive, n)}")
+    print(f"{'Min-degree order:':27} sum of widths {sum(widths(md, adj)):7},        score {score(archive, n)}")
     starts = [md] + [reverse_bfs(adj, r) for r in rng.sample(range(n), roots)]
     for p in starts[1:]:
         update_archive(archive, p, widths(p, adj))
     best = min(starts, key=lambda p: sum(widths(p, adj)))
-    print(f"{f'+ {roots} reverse BFS orders:':27} sum of widths {sum(widths(best, adj)):7} (best), HV {front_hv(archive, n)}"
+    print(f"{f'+ {roots} reverse BFS orders:':27} sum of widths {sum(widths(best, adj)):7} (best), score {score(archive, n)}"
           f"  ({time.time() - start:.1f} s)")
 
     for name, temperature in (("Hill Climbing", 0.0), ("Simulated Annealing", 30.0)):
         start = time.time()
         best_cost = local_search(best, adj, iterations, random.Random(1), archive, temperature)
-        print(f"{'+ ' + name + ':':27} sum of widths {best_cost:7} (best), HV {front_hv(archive, n)}"
+        print(f"{'+ ' + name + ':':27} sum of widths {best_cost:7} (best), score {score(archive, n)}"
               f"  ({time.time() - start:.1f} s)")
 
-    front = pareto_front(archive)
-    print(f"\nPareto front ({len(front)} solutions):")
+    front = pareto_front(archive, n)
+    print(f"\nPareto front ({len(front)} solutions, leaderboard score {score(archive, n)}):")
     print("   t  size  width")
     for t, width, _ in front:
         print(f"{t:4} {n - t:5} {width:6}")
